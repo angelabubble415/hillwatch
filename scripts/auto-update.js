@@ -1,8 +1,7 @@
 // ============================================================
 // Hill Watch 自动更新脚本（供 GitHub Actions 定时调用）
-// 抓取境外 RSS → 匹配 636 位人物 → 重建 preview/index.html（照片内嵌）
-// 运行环境：GitHub Actions（境外节点，天然能抓 BBC/CNN/FOX）
-// 每天定时 3 次，抓完自动提交，GitHub Pages 自动发布
+// 并发抓取境外 RSS，每个源最多等待 8 秒，超时自动跳过。
+// 抓取完成后重建 preview/index.html，由工作流发布到 GitHub Pages。
 // ============================================================
 const fs = require('fs')
 const path = require('path')
@@ -11,13 +10,13 @@ const ROOT = path.resolve(__dirname, '..')
 const FEEDS = require(path.join(ROOT, 'server/feeds'))
 const { match, classify, tone, PEOPLE } = require(path.join(ROOT, 'server/matcher'))
 const PREVIEW = path.join(ROOT, 'preview')
+const parser = new Parser({ timeout: 8000 })
 
-const parser = new Parser({
-  timeout: 15000,
-  headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HillWatch/1.0)' }
-})
-
-function hash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0; return 'n' + (h >>> 0).toString(36) }
+function hash(s) {
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0
+  return 'n' + (h >>> 0).toString(36)
+}
 function strip(html) {
   return (html || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]+>/g, ' ')
     .replace(/&[a-z]+;/gi, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
@@ -26,9 +25,18 @@ function fmtDate(d) { return new Date(d).toISOString().slice(0, 10) }
 function fmtTime(d) { return new Date(d).toISOString().slice(11, 16) }
 
 async function pullFeed(f) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 8000)
   try {
-    const res = await parser.parseURL(f.url)
-    return (res.items || []).slice(0, 25).map(it => {
+    const res = await fetch(f.url, {
+      signal: controller.signal,
+      redirect: 'follow',
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HillWatch/2.0)' }
+    })
+    if (!res.ok) throw new Error('HTTP ' + res.status)
+    const xml = await res.text()
+    const feed = await parser.parseString(xml)
+    return (feed.items || []).slice(0, 25).map(it => {
       const title = strip(it.title)
       const summary = strip(it.contentSnippet || it.content || '').slice(0, 300)
       const text = title + ' ' + summary
@@ -41,8 +49,11 @@ async function pullFeed(f) {
       }
     })
   } catch (e) {
-    console.warn('[feed fail]', f.name, e.message.slice(0, 80))
+    const reason = e.name === 'AbortError' ? '8秒超时，跳过' : e.message.slice(0, 80)
+    console.warn('[feed skip]', f.name, reason)
     return []
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -56,7 +67,8 @@ function buildDigests(items) {
     list.forEach(n => {
       const k = n.cat || 'other'
       ;(grouped[k] = grouped[k] || []).push(n.title + (n.people.length ? '（涉 ' + n.people.slice(0, 3).map(id => {
-        const p = PEOPLE.find(x => x.id === id); return p ? (p.zh || p.en) : id
+        const p = PEOPLE.find(x => x.id === id)
+        return p ? (p.zh || p.en) : id
       }).join('、') + '）' : ''))
     })
     return {
@@ -77,7 +89,9 @@ function rebuildSite(items, digests) {
     'state', 'stateZh', 'district', 'since', 'birth', 'hot', 'leader', 'elect',
     'tags', 'sum', 'prof', 'display', 'role']
   const people = PEOPLE.map(p => {
-    const o = {}; keep.forEach(k => { if (p[k] !== undefined && p[k] !== '' && p[k] !== null) o[k] = p[k] }); return o
+    const o = {}
+    keep.forEach(k => { if (p[k] !== undefined && p[k] !== '' && p[k] !== null) o[k] = p[k] })
+    return o
   })
   const photos = JSON.parse(fs.readFileSync(path.join(PREVIEW, 'photos.json'), 'utf8'))
   const news = items.slice(0, 120).map(n => ({
@@ -86,40 +100,42 @@ function rebuildSite(items, digests) {
   }))
   const seed = require(path.join(ROOT, 'hillwatch/data/news')).NEWS
   const seedDig = require(path.join(ROOT, 'hillwatch/data/digest')).DIGESTS
-  const today = fmtDate(Date.now())
   const payload = {
-    people: people,
+    people,
     news: news.length ? news : seed,
     digests: digests.length ? digests : seedDig,
-    photos: photos
+    photos
   }
-  let html = tpl.replace('__DATA__', JSON.stringify(payload)).replace(/__ICON180__/g, icon)
+  const today = fmtDate(Date.now())
+  const html = tpl.replace('__DATA__', JSON.stringify(payload)).replace(/__ICON180__/g, icon)
     .replace(/数据核对：\d{4}-\d{2}-\d{2}/, '数据核对：' + today)
   fs.writeFileSync(path.join(PREVIEW, 'index.html'), html)
-
-  // 写一份时间戳，便于排查
   fs.writeFileSync(path.join(PREVIEW, 'last-update.json'), JSON.stringify({
-    updatedAt: new Date().toISOString(), newsCount: news.length, digestCount: payload.digests.length
+    updatedAt: new Date().toISOString(), newsCount: payload.news.length,
+    digestCount: payload.digests.length, fetchedCount: news.length
   }, null, 2))
   console.log('[site] rebuilt', Math.round(html.length / 1024) + 'KB', news.length + ' news', payload.digests.length + ' digests')
 }
 
 async function main() {
+  const started = Date.now()
   console.log('[auto-update] start', new Date().toISOString())
   const batches = []
-  for (let i = 0; i < FEEDS.length; i += 4) {
-    batches.push(...await Promise.all(FEEDS.slice(i, i + 4).map(pullFeed)))
+  // 每批 6 个源，单源 8 秒硬超时；三批最多约 24 秒。
+  for (let i = 0; i < FEEDS.length; i += 6) {
+    const results = await Promise.allSettled(FEEDS.slice(i, i + 6).map(pullFeed))
+    results.forEach(r => { if (r.status === 'fulfilled') batches.push(...r.value) })
   }
   const seen = new Set()
   const items = batches.flat().filter(n => {
-    if (seen.has(n.id)) return false; seen.add(n.id); return true
-  }).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))
-  if (!items.length) {
-    console.warn('[auto-update] no items fetched; keep previous page')
-    return
-  }
+    if (seen.has(n.id)) return false
+    seen.add(n.id)
+    return true
+  }).sort((a, b) => (b.date + b.time).localeCompare(a.date + b.time))
+  console.log('[auto-update] fetched', items.length, 'items in', Math.round((Date.now() - started) / 1000) + 's')
+  // 即使所有新闻源都失败，也发布已有快照，避免任务卡住或 Pages 404。
   rebuildSite(items, buildDigests(items))
-  console.log('[auto-update] done', items.length + ' items')
+  console.log('[auto-update] done')
 }
 
 main().catch(e => { console.error('[auto-update] error', e); process.exit(1) })

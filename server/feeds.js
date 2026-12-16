@@ -17,7 +17,7 @@ module.exports = [
 
   // ---- 美国主流 ----
   { id: 'cnn', name: 'CNN Politics', lang: 'en', weight: 9,
-    url: 'http://rss.cnn.com/rss/cnn_allpolitics.rss', lean: 'center-left' },
+    url: 'https://rss.cnn.com/rss/cnn_allpolitics.rss', lean: 'center-left' },
   { id: 'abc', name: 'ABC News', lang: 'en', weight: 8,
     url: 'https://abcnews.go.com/abcnews/politics', lean: 'center' },
   { id: 'fox', name: 'FOX News Politics', lang: 'en', weight: 8,
@@ -35,7 +35,7 @@ module.exports = [
 
   // ---- 中方视角 ----
   { id: 'xinhua-world', name: '新华社 · 国际', lang: 'zh', weight: 6,
-    url: 'http://www.xinhuanet.com/world/news_world.xml', lean: 'china' },
+    url: 'https://www.xinhuanet.com/world/news_world.xml', lean: 'china' },
   { id: 'chinanews-world', name: '中国新闻网 · 国际', lang: 'zh', weight: 5,
     url: 'https://www.chinanews.com.cn/rss/world.xml', lean: 'china' },
 
