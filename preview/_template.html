@@ -607,7 +607,7 @@
           h += '<div class="hrl">明日关注</div>' + d.watch.map(function(w){ return '<div class="bul">'+esc(w)+'</div>'; }).join('');
         }
         h += '<div style="height:1px;background:#eef0f4;margin:11px 0"></div>'
-          + '<div style="font-size:9.5px;color:#aab0ba">来源：'+esc(d.sources.join(' · '))+'</div>';
+          + '<div style="font-size:9.5px;color:#aab0ba">来源：'+esc((d.sources || []).join(' · ') || '自动抓取新闻源')+'</div>';
       }
       h += '</div>';
     });
