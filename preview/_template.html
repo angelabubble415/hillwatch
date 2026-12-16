@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Hill Watch · 美国政坛人物志（交互原型）</title>
+<meta name="theme-color" content="#0f2440" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Hill Watch" />
+<meta name="mobile-web-app-capable" content="yes" />
+<link rel="apple-touch-icon" href="__ICON180__" />
+<link rel="icon" href="__ICON180__" />
+<style>
+  :root{
+    --navy:#0f2440; --navy2:#1d3f66; --gold:#c6a15b; --gold-soft:#fbf7ee;
+    --bg:#f4f5f7; --card:#fff; --ink:#1a1d24; --muted:#767d8a; --tiny:#9aa0ab;
+    --line:#eef0f4; --r:#b5342b; --d:#1f4e9c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:#dfe3e9; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--ink); display:flex; align-items:center; justify-content:center; min-height:100vh; padding:28px 0;
+  }
+  .desk{display:flex;gap:40px;align-items:center;}
+  .side{width:250px;color:#5a6270;}
+  .side h1{font-size:22px;color:var(--navy);margin:0 0 6px;letter-spacing:.5px;}
+  .side .sub{font-size:12px;letter-spacing:2px;color:var(--gold);margin-bottom:18px;}
+  .side p{font-size:13px;line-height:1.75;color:#5f6672;margin:0 0 12px;}
+  .side .kv{display:flex;justify-content:space-between;font-size:12px;padding:7px 0;border-bottom:1px solid #e6e9ee;color:#6a7280;}
+  .side .kv b{color:var(--navy);font-weight:600;}
+  .side .hint{margin-top:18px;font-size:11.5px;color:#8b93a1;line-height:1.7;border-left:2px solid var(--gold);padding-left:10px;}
+
+  .phone{
+    width:390px;height:844px;background:var(--bg);border-radius:46px;position:relative;overflow:hidden;
+    box-shadow:0 30px 70px rgba(15,36,64,.28), 0 0 0 11px #10141b, 0 0 0 12.5px #2a3039;
+    display:flex;flex-direction:column;
+  }
+  .notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:112px;height:26px;background:#10141b;border-radius:0 0 16px 16px;z-index:60;}
+  .status{height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:12.5px;font-weight:600;color:#dfe5ee;background:transparent;position:relative;z-index:50;}
+  .status .r{display:flex;gap:5px;align-items:center;font-size:11px;color:#cfd6e2;}
+  .bars{display:flex;gap:2px;align-items:flex-end;}
+  .bars i{display:block;width:3px;background:#cfd6e2;border-radius:1px;}
+  .bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:6px}.bars i:nth-child(3){height:8px}.bars i:nth-child(4){height:10px}
+
+  .screenwrap{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;}
+  .scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:88px;}
+  .scroll.nopad{padding-bottom:0;}
+  .scroll::-webkit-scrollbar{width:0;}
+
+  /* 顶部导航 */
+  .nav{height:46px;flex:0 0 46px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;letter-spacing:.3px;position:relative;z-index:40;}
+  .nav .back{position:absolute;left:14px;top:0;height:46px;display:flex;align-items:center;font-size:13px;color:#c9d4e4;gap:4px;cursor:pointer;}
+  .nav .back svg{width:16px;height:16px;}
+
+  /* HERO */
+  .hero{background:linear-gradient(160deg,#0f2440 0%,#1b3a60 62%,#24486f 100%);padding:14px 20px 22px;color:#fff;}
+  .hero .kicker{font-size:10px;letter-spacing:2.6px;color:rgba(255,255,255,.55);text-transform:uppercase;}
+  .hero h2{font-size:25px;margin:6px 0 4px;letter-spacing:.5px;font-weight:700;}
+  .hero .sub{font-size:11.5px;color:rgba(255,255,255,.65);}
+  .power{display:flex;margin-top:16px;background:rgba(255,255,255,.075);border-radius:12px;padding:11px 4px;border:1px solid rgba(255,255,255,.07);}
+  .power div{flex:1;text-align:center;border-right:1px solid rgba(255,255,255,.1);}
+  .power div:last-child{border:none;}
+  .power span{display:block;font-size:9.5px;color:rgba(255,255,255,.55);letter-spacing:.5px;}
+  .power b{display:block;font-size:12.5px;margin-top:3px;font-weight:600;color:#f2e6c9;}
+  .power i{font-style:normal;font-size:9px;color:rgba(255,255,255,.4);display:block;margin-top:4px;}
+
+  .pad{padding:16px;}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 12px;scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{flex:0 0 auto;padding:7px 15px;border-radius:100px;background:#fff;border:1px solid #e6e9ef;font-size:12px;color:#5a6270;cursor:pointer;transition:.15s;font-weight:500;}
+  .chip.on{background:var(--navy);border-color:var(--navy);color:#fff;}
+
+  .card{background:var(--card);border-radius:14px;padding:15px;margin-bottom:11px;box-shadow:0 1px 8px rgba(15,36,64,.045);}
+  .lead{background:var(--navy);border-radius:14px;padding:17px;margin-bottom:11px;color:#fff;cursor:pointer;position:relative;overflow:hidden;}
+  .lead:after{content:"";position:absolute;right:-40px;top:-40px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,rgba(198,161,91,.22),transparent 70%);}
+  .badge{display:inline-block;font-size:9.5px;letter-spacing:1px;padding:3px 8px;border-radius:4px;background:rgba(198,161,91,.18);color:#e6cd9b;font-weight:600;}
+  .badge.soft{background:#f2f4f8;color:#5a6270;font-weight:500;letter-spacing:0;}
+  .n-title{font-size:15px;font-weight:650;line-height:1.45;margin:7px 0 0;letter-spacing:.2px;}
+  .lead .n-title{font-size:17px;}
+  .n-sum{font-size:12.3px;line-height:1.68;color:#5b6270;margin-top:6px;}
+  .lead .n-sum{color:rgba(255,255,255,.72);}
+  .n-meta{font-size:10px;color:var(--tiny);margin-top:9px;display:flex;align-items:center;gap:7px;letter-spacing:.3px;}
+  .lead .n-meta{color:rgba(255,255,255,.5);}
+  .dot{width:3px;height:3px;border-radius:50%;background:var(--gold);}
+
+  .sec{display:flex;align-items:baseline;justify-content:space-between;padding:10px 4px 9px;}
+  .sec h3{font-size:11px;letter-spacing:2px;color:var(--navy);margin:0;font-weight:700;text-transform:uppercase;}
+  .sec a{font-size:10.5px;color:var(--tiny);cursor:pointer;}
+
+  .hscroll{display:flex;gap:9px;overflow-x:auto;padding:0 0 16px;scrollbar-width:none;}
+  .hscroll::-webkit-scrollbar{display:none;}
+  .pcard{flex:0 0 106px;background:#fff;border-radius:12px;padding:11px 10px;box-shadow:0 1px 6px rgba(15,36,64,.05);cursor:pointer;}
+  .pcard .nm{font-size:11.5px;font-weight:600;margin-top:8px;line-height:1.35;}
+  .pcard .rl{font-size:9.5px;color:var(--tiny);margin-top:3px;line-height:1.4;}
+
+  .avatar{border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto;letter-spacing:.5px;overflow:hidden;}
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;}
+  .bgR{background:linear-gradient(135deg,#c04235,#8f231c);}
+  .bgD{background:linear-gradient(135deg,#2a5ea8,#16386d);}
+  .bgI{background:linear-gradient(135deg,#7b8494,#525a68);}
+  .bgN{background:linear-gradient(135deg,#a8894f,#7a6136);}
+  .a44{width:44px;height:44px;font-size:15px;}
+  .a34{width:34px;height:34px;font-size:12.5px;}
+  .a64{width:64px;height:64px;font-size:23px;}
+  .a76{width:76px;height:76px;font-size:27px;box-shadow:0 8px 22px rgba(0,0,0,.28);}
+
+  /* 人物列表 */
+  .searchwrap{background:var(--bg);padding:10px 14px 0;position:sticky;top:0;z-index:30;}
+  .search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e6e9ef;border-radius:100px;padding:9px 14px;}
+  .search svg{width:14px;height:14px;stroke:#9aa0ab;fill:none;stroke-width:2;}
+  .search input{border:0;outline:0;flex:1;font-size:13px;color:var(--ink);background:transparent;font-family:inherit;}
+  .search input::placeholder{color:#b3b8c1;}
+  .search .clr{font-size:12px;color:#b3b8c1;cursor:pointer;}
+  .tabs2{display:flex;gap:7px;overflow-x:auto;padding:9px 0 8px;scrollbar-width:none;}
+  .tabs2::-webkit-scrollbar{display:none;}
+  .meta{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 8px;}
+  .meta span{font-size:10px;color:var(--tiny);}
+  .sel{border:1px solid #e6e9ef;background:#fff;color:#5a6270;font-size:10px;border-radius:6px;padding:3px 6px;font-family:inherit;}
+
+  .row{display:flex;align-items:center;padding:10px 0;border-bottom:1px solid #f3f5f8;cursor:pointer;gap:10px;}
+  .row:last-child{border-bottom:0;}
+  .row .nm{font-size:13.5px;font-weight:600;line-height:1.3;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .row .nm em{font-style:normal;font-size:11px;color:#a8aeb8;font-weight:400;}
+  .row .rl{font-size:10.5px;color:var(--muted);margin-top:3px;}
+  .ptag{font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:4px;flex:0 0 auto;}
+  .ptag.R{background:rgba(181,52,43,.09);color:var(--r);}
+  .ptag.D{background:rgba(31,78,156,.09);color:var(--d);}
+  .ptag.I{background:#f2f4f8;color:#6b7280;}
+  .minitag{font-size:8.5px;padding:1px 5px;border-radius:3px;background:rgba(198,161,91,.16);color:#8b6f3f;font-weight:600;}
+  .ghead{font-size:10px;letter-spacing:2px;font-weight:700;color:var(--navy);padding:12px 0 5px;background:var(--bg);position:sticky;top:0;}
+
+  .az{position:absolute;right:3px;top:210px;bottom:96px;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:35;}
+  .az b{font-size:8.5px;color:#9aa2af;line-height:1.42;font-weight:500;padding:0 4px;cursor:pointer;}
+  .az b:hover{color:var(--navy);}
+
+  /* 详情 */
+  .dhero{background:linear-gradient(160deg,#0f2440 0%,#1d3f66 100%);padding:16px 18px 20px;color:#fff;}
+  .dname{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:.3px;}
+  .dzh{font-size:12px;color:rgba(255,255,255,.7);margin-top:4px;}
+  .drole{font-size:11.5px;color:#e3cfa3;margin-top:9px;letter-spacing:.3px;}
+  .dtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;}
+  .dtag{font-size:9.5px;padding:3px 8px;border-radius:5px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.85);}
+  .dtag.gold{background:rgba(198,161,91,.22);color:#f0dcb4;font-weight:600;}
+  .dtag.party{background:#fff;font-weight:700;}
+  .dtag.party.R{color:var(--r);} .dtag.party.D{color:var(--d);} .dtag.party.I{color:#6b7280;} .dtag.party.N{color:#8b6f3f;}
+
+  .tabs3{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:25;}
+  .tabs3 div{flex:1;text-align:center;padding:12px 0;font-size:12.5px;color:var(--muted);cursor:pointer;position:relative;}
+  .tabs3 div.on{color:var(--navy);font-weight:700;}
+  .tabs3 div.on:after{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:24px;height:2px;background:var(--gold);border-radius:2px;}
+
+  .kv2{display:flex;padding:8px 0;border-bottom:1px solid #f4f6f9;font-size:12px;}
+  .kv2:last-child{border:0;}
+  .kv2 span{width:62px;color:#8b93a1;flex:0 0 auto;font-size:11px;}
+  .kv2 b{font-weight:500;color:#23262d;flex:1;}
+
+  .tl{display:flex;gap:10px;padding-bottom:11px;position:relative;}
+  .tl .d{width:6px;height:6px;border-radius:50%;background:var(--gold);margin-top:5px;flex:0 0 auto;}
+  .tl .y{font-size:10.5px;font-weight:700;color:var(--navy);width:66px;flex:0 0 auto;}
+  .tl .t{font-size:11.5px;color:#42474f;line-height:1.6;flex:1;}
+
+  .china{background:var(--gold-soft);border-radius:11px;padding:12px;margin-top:4px;}
+  .china .lv{display:inline-block;background:var(--navy);color:#f0dcb4;font-size:9.5px;padding:2px 8px;border-radius:4px;margin-bottom:6px;letter-spacing:.5px;}
+  .china p{margin:0;font-size:12px;line-height:1.72;color:#4a3f2a;}
+
+  .quote{border-left:3px solid var(--gold);padding:2px 0 2px 11px;margin:10px 0;}
+  .quote p{margin:0;font-size:12.5px;line-height:1.7;color:#2a2d34;}
+  .quote span{font-size:9.5px;color:var(--tiny);display:block;margin-top:5px;}
+
+  .empty{text-align:center;padding:50px 30px;color:#aab0ba;font-size:12px;}
+  .empty small{display:block;margin-top:8px;font-size:10px;color:#c0c5cd;}
+
+  /* 日报 */
+  .digest{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 8px rgba(15,36,64,.045);}
+  .digest .dt{font-size:10px;letter-spacing:1.6px;color:#8b6f3f;font-weight:700;}
+  .digest h4{font-size:16px;margin:5px 0 0;font-weight:700;letter-spacing:.2px;}
+  .digest .ld{font-size:12px;color:#5b6270;line-height:1.7;margin-top:7px;}
+  .who{font-size:11px;font-weight:700;color:var(--navy);margin:14px 0 6px;padding-left:8px;border-left:3px solid var(--gold);}
+  .bul{font-size:11.8px;color:#42474f;line-height:1.7;padding-left:12px;position:relative;margin-bottom:5px;}
+  .bul:before{content:"";position:absolute;left:2px;top:8px;width:3px;height:3px;border-radius:50%;background:#c8cdd6;}
+  .hrl{font-size:10px;color:#8b93a1;letter-spacing:1px;margin:14px 0 6px;}
+
+  /* tabbar */
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:66px;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid #eceef3;display:flex;padding:6px 0 12px;z-index:45;}
+  .tb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:#a3a9b4;font-size:9.5px;letter-spacing:.3px;}
+  .tb svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+  .tb.on{color:var(--navy);}
+  .tb.on svg{stroke:var(--navy);}
+
+  .fnote{font-size:9.5px;color:#aab0ba;line-height:1.75;padding:14px 4px 24px;}
+  .foot{position:absolute;left:0;right:0;bottom:0;height:66px;background:#fff;border-top:1px solid #eceef3;display:flex;align-items:center;gap:10px;padding:0 16px 12px;z-index:44;}
+  .btn{flex:1;background:var(--navy);color:#fff;border-radius:100px;text-align:center;padding:11px;font-size:12.5px;font-weight:600;cursor:pointer;}
+  .btn.ghost{background:#fff;color:var(--navy);border:1px solid #dfe3ea;}
+
+  @media (max-width:1000px){
+    body{align-items:flex-start;padding:0;background:#dfe3e9;}
+    .desk{display:block;}
+    .side{display:none;}
+    .phone{width:100vw;height:100vh;border-radius:0;box-shadow:none;}
+    .notch{display:none;}
+    .status{padding-top:6px;height:38px;flex-basis:38px;}
+  }
+</style>
+</head>
+<body>
+<div class="desk">
+  <div class="side">
+    <h1>Hill Watch</h1>
+    <div class="sub">U.S. POLITICS INDEX</div>
+    <p>美国政坛人物索引：白宫班子、参议院 100 席、众议院 435 席，以及州长、最高法院与执法情报系统。</p>
+    <div class="kv"><span>人物总数</span><b id="side-total">—</b></div>
+    <div class="kv"><span>白宫 / 内阁</span><b id="side-wh">—</b></div>
+    <div class="kv"><span>参议员 / 众议员</span><b id="side-cong">—</b></div>
+    <div class="kv"><span>军方 / 智库</span><b id="side-mt">—</b></div>
+    <div class="kv"><span>新闻条目</span><b id="side-news">—</b></div>
+    <div class="kv"><span>数据核对</span><b>2026-12-08</b></div>
+    <div class="hint">这是可点击的交互原型：底部四个 Tab 可切换，人物可按英文名、中文名、州或选区搜索，点开看小传与最新动态。</div>
+  </div>
+
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status" id="statusbar">
+      <span>9:41</span>
+      <span class="r">
+        <span class="bars"><i></i><i></i><i></i><i></i></span>
+        <span>5G</span>
+        <span style="font-size:10px;">100%</span>
+      </span>
+    </div>
+    <div class="nav" id="nav"><span id="navtitle">Hill Watch</span></div>
+    <div class="screenwrap" id="screenwrap">
+      <div class="scroll" id="scroll"></div>
+    </div>
+    <div class="tabbar" id="tabbar">
+      <div class="tb" data-tab="home">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg><span>要闻</span>
+      </div>
+      <div class="tb" data-tab="people">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.8 3.1-6 7-6s7 2.2 7 6"/></svg><span>人物</span>
+      </div>
+      <div class="tb" data-tab="digest">
+        <svg viewBox="0 0 24 24"><path d="M6 4h12v16H6z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>日报</span>
+      </div>
+      <div class="tb" data-tab="about">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8.2v.2"/></svg><span>数据源</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>window.DATA = __DATA__;</script>
+<script>
+(function(){
+  var D = window.DATA;
+  var PEOPLE = D.people, NEWS = D.news, DIGESTS = D.digests;
+  // 客户端重建搜索索引，减小文件体积
+  PEOPLE.forEach(function(p){
+    p.searchKey = [p.en,p.zh,p.role,p.state,p.stateZh,p.partyName,p.district?('第'+p.district+'选区'):'']
+      .filter(Boolean).join(' ').toLowerCase();
+  });
+  var state = { tab:'home', ptab:'bio', cat:'all', kw:'', group:'senate', sub:'全部', stateCode:'', detail:null, openDigest:null };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); };
+  function partyCls(p){ return p==='R'?'R':p==='D'?'D':(p==='—'?'N':'I'); }
+  function pc(p){ return p==='R'?'bgR':(p==='D'?'bgD':(p==='—'?'bgN':'bgI')); }
+  function av(p,cls){
+    var src = D.photos && D.photos[p.id];
+    if (src) return '<div class="avatar '+cls+' '+pc(p.party)+'"><img src="'+src+'" alt=""></div>';
+    return '<div class="avatar '+cls+' '+pc(p.party)+'">'+esc(p.initial||'?')+'</div>';
+  }
+
+  document.getElementById('side-total').textContent = PEOPLE.length;
+  document.getElementById('side-wh').textContent = PEOPLE.filter(function(p){return p.group==='whitehouse';}).length;
+  document.getElementById('side-cong').textContent = PEOPLE.filter(function(p){return p.group==='senate';}).length + ' / ' + PEOPLE.filter(function(p){return p.group==='house';}).length;
+  document.getElementById('side-mt').textContent = PEOPLE.filter(function(p){return p.group==='military';}).length + ' / ' + PEOPLE.filter(function(p){return p.group==='thinktank';}).length;
+  document.getElementById('side-news').textContent = NEWS.length;
+
+  var TITLES = { home:'Hill Watch · 要闻', people:'人物索引', digest:'每日简报', about:'数据源与说明', detail:'人物档案' };
+
+  function setNav(t){ $('navtitle').textContent = t; $('nav').querySelectorAll('.back').forEach(function(b){b.remove();}); }
+
+  function addBack(){
+    var b = document.createElement('div');
+    b.className = 'back';
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg>返回';
+    b.onclick = function(){ state.detail = null; render(); };
+    $('nav').appendChild(b);
+  }
+
+  // ---------- 首页 ----------
+  function renderHome(){
+    var cats = [['all','全部'],['whitehouse','白宫'],['congress','国会'],['military','军事'],['tech','科技'],['china','涉华'],['election','选举'],['economy','经济']];
+    var list = state.cat==='all' ? NEWS : NEWS.filter(function(n){return n.cat===state.cat;});
+    var lead = list[0], rest = list.slice(1);
+    var hot = PEOPLE.filter(function(p){return p.hot>=4;}).sort(function(a,b){return b.hot-a.hot;}).slice(0,14);
+    var catName = {china:'涉华',election:'选举',congress:'国会',whitehouse:'白宫',economy:'经济',judiciary:'司法',tech:'科技',military:'军事'};
+
+    var h = '';
+    h += '<div class="hero">'
+      + '<div class="kicker">NEWS BULLETIN · 2026年11月19日 星期四</div>'
+      + '<h2>美国政坛日历</h2>'
+      + '<div class="sub">第 119 届国会 · 更新于 09:20</div>'
+      + '<div class="power">'
+      + '<div><span>白宫</span><b>特朗普政府</b><i>共和党</i></div>'
+      + '<div><span>参议院</span><b>民主党 54</b><i>2027.1 就任</i></div>'
+      + '<div><span>众议院</span><b>民主党 237</b><i>2027.1 就任</i></div>'
+      + '</div></div>';
+
+    h += '<div class="chips" style="padding-top:14px;">' + cats.map(function(c){
+      return '<div class="chip '+(state.cat===c[0]?'on':'')+'" data-cat="'+c[0]+'">'+c[1]+'</div>';
+    }).join('') + '</div>';
+
+    h += '<div class="pad" style="padding-top:0;">';
+    if (lead) {
+      h += '<div class="lead" data-news="'+lead.id+'">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;">'
+        + '<span class="badge">头条</span><span style="font-size:9.5px;color:rgba(255,255,255,.45)">'+esc(lead.date)+' · '+esc(lead.source)+'</span></div>'
+        + '<div class="n-title">'+esc(lead.title)+'</div>'
+        + '<div class="n-sum">'+esc(lead.summary)+'</div>'
+        + '<div class="n-meta"><span>'+esc(lead.time)+'</span><i class="dot"></i><span>查看相关人物 ›</span></div>'
+        + '</div>';
+    }
+    rest.forEach(function(n){
+      h += '<div class="card" data-news="'+n.id+'">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">'
+        + '<span class="badge soft">'+ (catName[n.cat]||'综合') +'</span>'
+        + '<span style="font-size:9.5px;color:#aab0ba">'+esc(n.date)+'</span></div>'
+        + '<div class="n-title">'+esc(n.title)+'</div>'
+        + '<div class="n-sum">'+esc(n.summary)+'</div>'
+        + '<div class="n-meta"><span>'+esc(n.source)+'</span><i class="dot"></i><span>'+esc(n.time)+'</span></div>'
+        + '</div>';
+    });
+
+    h += '<div class="sec"><h3>本周活跃人物</h3><a data-goto="people">全部人物 ›</a></div>';
+    h += '<div class="hscroll">' + hot.map(function(p){
+      return '<div class="pcard" data-person="'+p.id+'">'
+        + av(p,'a34')
+        + '<div class="nm">'+esc(p.display)+'</div><div class="rl">'+esc(p.role)+'</div></div>';
+    }).join('') + '</div>';
+
+    h += '<div class="card"><div class="sec" style="padding-top:0"><h3>关于本应用</h3></div>'
+      + '<div class="n-sum" style="margin-top:0">人物索引覆盖白宫班子、内阁 15 个部门、参议院 100 席、众议院 435 席、军方高层（参联会 / 战区 / 军种）与 28 位主要智库学者，另含州长、最高法院与执法情报系统。快讯来自路透、CNN、BBC、FOX、新华社及布鲁金斯、CSIS、卡内基等智库，标注原始来源。</div>'
+      + '<div style="height:1px;background:#eef0f4;margin:11px 0;"></div>'
+      + '<div style="font-size:9.5px;color:#aab0ba;line-height:1.7">数据仅供研究参考，不代表任何政治立场。人物观点均转述自公开报道。</div></div>';
+
+    h += '<div class="fnote">抓取来源见「数据源」页 · 每日 08:00 推送简报</div>';
+    h += '</div>';
+    $('scroll').innerHTML = h;
+
+    $('scroll').querySelectorAll('[data-cat]').forEach(function(el){
+      el.onclick = function(){ state.cat = el.dataset.cat; renderHome(); };
+    });
+    $('scroll').querySelectorAll('[data-news]').forEach(function(el){
+      el.onclick = function(){
+        var n = NEWS.filter(function(x){return x.id===el.dataset.news;})[0];
+        if (n && n.people && n.people.length) openDetail(n.people[0]);
+      };
+    });
+    $('scroll').querySelectorAll('[data-person]').forEach(function(el){
+      el.onclick = function(){ openDetail(el.dataset.person); };
+    });
+    $('scroll').querySelectorAll('[data-goto]').forEach(function(el){
+      el.onclick = function(){ switchTab('people'); };
+    });
+    $('scroll').scrollTop = 0;
+  }
+
+  // ---------- 人物 ----------
+  function filtered(){
+    return PEOPLE.filter(function(p){
+      if (state.kw) return p.searchKey.indexOf(state.kw.toLowerCase())>-1;
+      if (state.group!=='all' && p.group!==state.group) return false;
+      if (state.group==='other' && state.sub!=='全部' && p.sub!==state.sub) return false;
+      if (state.stateCode && p.state!==state.stateCode) return false;
+      return true;
+    });
+  }
+
+  function renderPeople(){
+    var groups = [['whitehouse','白宫班子'],['senate','参议院'],['house','众议院'],['military','军方'],['thinktank','智库'],['other','其他']];
+    var SUBS = {
+      other:['全部','州长','最高法院','执法与情报','政党机构'],
+      military:['全部','参谋长联席会议','战区司令部','军种首长'],
+      thinktank:['全部','机构负责人','中国研究','军事与安全','国际智库']
+    };
+    var subs = SUBS[state.group] || [];
+    var list = filtered();
+    var byL = {};
+    list.forEach(function(p){ (byL[p.initial]=byL[p.initial]||[]).push(p); });
+    var letters = Object.keys(byL).sort();
+
+    var h = '<div class="searchwrap" style="padding-bottom:0;">';
+    h += '<div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>'
+      + '<input id="q" placeholder="搜索姓名 / 中文名 / 州 / 选区" value="'+esc(state.kw)+'"/>'
+      + (state.kw?'<span class="clr" id="clr">✕</span>':'') + '</div>';
+    h += '<div class="tabs2">' + groups.map(function(g){
+      return '<div class="chip '+(state.group===g[0]?'on':'')+'" data-group="'+g[0]+'">'+g[1]+'</div>';
+    }).join('') + '</div>';
+    if (state.group==='other' || state.group==='military' || state.group==='thinktank') {
+      h += '<div class="tabs2" style="padding-top:0;">' + subs.map(function(s){
+        return '<div class="chip '+(state.sub===s?'on':'')+'" data-sub="'+s+'" style="font-size:10.5px;padding:5px 11px;">'+s+'</div>';
+      }).join('') + '</div>';
+    }
+    var hint = {whitehouse:'总统、副总统、内阁与白宫幕僚', senate:'100 席 · 每州 2 人 · 含 2026 当选议员', house:'435 席 · 按选区 · 姓氏字母排序', military:'参联会 · 战区司令部 · 军种首长', thinktank:'布鲁金斯 · CSIS · CFR · 卡内基 · RAND 等', other:'州长 · 最高法院 · 执法情报 · 政党机构'}[state.group];
+    h += '<div class="meta"><span>'+hint+'</span>';
+    if (state.group==='senate'||state.group==='house') {
+      var states = [];
+      PEOPLE.filter(function(p){return p.group===state.group;}).forEach(function(p){ if (p.state && states.indexOf(p.state)<0) states.push(p.state); });
+      h += '<select class="sel" id="stateSel"><option value="">全部州</option>' + states.map(function(s){
+        var nm = (PEOPLE.filter(function(p){return p.state===s;})[0]||{}).stateZh||s;
+        return '<option value="'+s+'" '+(state.stateCode===s?'selected':'')+'>'+nm+' ('+s+')</option>';
+      }).join('') + '</select>';
+    } else { h += '<span></span>'; }
+    h += '</div></div>';
+
+    h += '<div style="padding:0 14px 40px;">';
+    h += '<div class="meta" style="padding:6px 2px;"><span>共 '+list.length+' 人</span><span>右侧字母可快速跳转</span></div>';
+    letters.forEach(function(L){
+      h += '<div class="ghead" id="g-'+L+'">'+L+'</div>';
+      byL[L].sort(function(a,b){return a.last.toLowerCase()<b.last.toLowerCase()?-1:1;}).forEach(function(p){
+        h += '<div class="row" data-person="'+p.id+'">'
+          + av(p,'a34')
+          + '<div style="flex:1;min-width:0">'
+          + '<div class="nm">'+esc(p.en.replace(' (elect)',''))+(p.zh?'<em>'+esc(p.zh)+'</em>':'')
+          + (p.elect?'<span class="minitag">当选</span>':'')+(p.leader?'<span class="minitag">领袖</span>':'')+'</div>'
+          + '<div class="rl">'+esc(p.role)+(p.stateZh&&p.stateZh!=='—'?' · '+esc(p.stateZh):'')+'</div></div>'
+          + '<span class="ptag '+partyCls(p.party)+'">'+(p.party==='R'?'R':p.party==='D'?'D':(p.party==='I'?'I':'无'))+'</span>'
+          + '</div>';
+      });
+    });
+    if (!list.length) h += '<div class="empty">没有找到匹配的人物<small>试试英文姓氏，例如 Rubio、Schumer、Massie</small></div>';
+    h += '</div>';
+
+    // A-Z rail
+    if (letters.length>2) {
+      h += '<div class="az">' + letters.map(function(L){ return '<b data-l="'+L+'">'+L+'</b>'; }).join('') + '</div>';
+    }
+    $('scroll').innerHTML = h;
+
+    var q = $('q');
+    q.oninput = function(){ state.kw = q.value; var pos = $('scroll').scrollTop; renderPeople(); var nq=$('q'); nq.focus(); nq.setSelectionRange(nq.value.length,nq.value.length); $('scroll').scrollTop = pos; };
+    if ($('clr')) $('clr').onclick = function(){ state.kw=''; renderPeople(); };
+    $('scroll').querySelectorAll('[data-group]').forEach(function(el){
+      el.onclick = function(){ state.group = el.dataset.group; state.sub='全部'; state.stateCode=''; renderPeople(); $('scroll').scrollTop=0; };
+    });
+    $('scroll').querySelectorAll('[data-sub]').forEach(function(el){
+      el.onclick = function(){ state.sub = el.dataset.sub; renderPeople(); };
+    });
+    if ($('stateSel')) $('stateSel').onchange = function(e){ state.stateCode = e.target.value; renderPeople(); };
+    $('scroll').querySelectorAll('[data-person]').forEach(function(el){
+      el.onclick = function(){ openDetail(el.dataset.person); };
+    });
+    $('scroll').querySelectorAll('.az b').forEach(function(b){
+      b.onclick = function(){
+        var t = document.getElementById('g-'+b.dataset.l);
+        if (t) t.scrollIntoView({behavior:'smooth',block:'start'});
+      };
+    });
+  }
+
+  // ---------- 详情 ----------
+  function openDetail(id){
+    state.detail = id; state.ptab='bio'; render();
+  }
+
+  function personNews(p){
+    var arr = NEWS.filter(function(n){ return (n.people||[]).indexOf(p.id)>-1; });
+    if (arr.length) return arr;
+    return NEWS.filter(function(n){
+      var t = (n.title+n.summary).toLowerCase();
+      return p.last && t.indexOf(p.last.toLowerCase())>-1;
+    });
+  }
+
+  function renderDetail(){
+    var p = PEOPLE.filter(function(x){return x.id===state.detail;})[0];
+    if (!p) { state.detail=null; return renderHome(); }
+    var news = personNews(p);
+    var prof = p.prof || {};
+    var birth = p.birth ? parseInt(p.birth,10) : 0;
+    var since = p.since ? parseInt(p.since.slice(0,4),10) : 0;
+    var stateLabel = '代表';
+    var stateLine = p.group==='senate' ? ('代表 '+(p.stateZh||'')+'（'+p.state+'）')
+      : p.group==='house' ? (p.district ? p.stateZh+'第 '+p.district+' 选区' : (p.stateZh||''))
+      : ((p.stateZh && p.stateZh!=='—') ? p.stateZh : '');
+    if (p.group!=='senate' && p.group!=='house') stateLabel = '籍贯 / 所在地';
+
+    var h = '<div class="dhero"><div style="display:flex;gap:14px;align-items:flex-start;">'
+      + av(p,'a76')
+      + '<div style="flex:1;min-width:0;padding-top:2px;">'
+      + '<div class="dname">'+esc(p.en.replace(' (elect)',''))+'</div>'
+      + (p.zh?'<div class="dzh">'+esc(p.zh)+'</div>':'')
+      + '<div class="drole">'+esc(p.role)+'</div></div></div>'
+      + '<div class="dtags">'
+      + '<span class="dtag party '+partyCls(p.party)+'">'+esc(p.partyName)+'</span>'
+      + (stateLine?'<span class="dtag">'+esc(stateLine)+'</span>':'')
+      + (p.elect?'<span class="dtag gold">2026 当选</span>':'')
+      + (p.tags||[]).map(function(t){ return '<span class="dtag">'+esc(t)+'</span>'; }).join('')
+      + '</div></div>';
+
+    h += '<div class="tabs3">'
+      + '<div class="'+(state.ptab==='bio'?'on':'')+'" data-ptab="bio">小传</div>'
+      + '<div class="'+(state.ptab==='quote'?'on':'')+'" data-ptab="quote">言论</div>'
+      + '<div class="'+(state.ptab==='news'?'on':'')+'" data-ptab="news">最新动态</div></div>';
+
+    h += '<div class="pad">';
+    if (state.ptab==='bio') {
+      if (p.sum) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>一句话</h3></div><div style="font-size:12.8px;line-height:1.72;color:#2a2d34">'+esc(p.sum)+'</div></div>';
+
+      h += '<div class="card"><div class="sec" style="padding-top:0"><h3>基本资料</h3></div>'
+        + '<div class="kv2"><span>职务</span><b>'+esc(p.role)+'</b></div>'
+        + '<div class="kv2"><span>党派</span><b>'+esc(p.partyName)+'</b></div>'
+        + (stateLine?'<div class="kv2"><span>'+stateLabel+'</span><b>'+esc(stateLine)+'</b></div>':'')
+        + (prof.origin && prof.origin!=='—' ? '<div class="kv2"><span>籍贯</span><b>'+esc(prof.origin)+'</b></div>' : '')
+        + '<div class="kv2"><span>就任</span><b>'+(since?since+' 年起（'+(2026-since)+' 年）':'—')+'</b></div>'
+        + '<div class="kv2"><span>出生</span><b>'+esc(p.birth||'—')+' 年'+(birth?' · '+(2026-birth)+' 岁':'')+'</b></div>'
+        + (p.leader?'<div class="kv2"><span>党团职务</span><b>'+esc(p.leader)+'</b></div>':'')
+        + '</div>';
+
+      if (prof.edu) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>教育背景</h3></div>'
+        + prof.edu.map(function(e){ return '<div class="bul">'+esc(e)+'</div>'; }).join('') + '</div>';
+
+      if (prof.career) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>任职履历</h3></div>'
+        + prof.career.map(function(c){ return '<div class="tl"><div class="d"></div><div class="y">'+esc(c[0])+'</div><div class="t">'+esc(c[1])+'</div></div>'; }).join('') + '</div>';
+
+      if (prof.china) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>对华态度</h3></div>'
+        + '<div class="china"><div class="lv">'+esc(prof.china.level)+'</div><p>'+esc(prof.china.text)+'</p></div>'
+        + '<div style="font-size:9.5px;color:#aab0ba;margin-top:9px">※ 依据其公开投票、提案与发言整理，仅作事实归纳。</div></div>';
+
+      if (prof.quotes) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>代表性言论</h3></div>'
+        + prof.quotes.map(function(q){ return '<div class="quote"><p>'+esc(q.text)+'</p><span>'+esc(q.date)+' · '+esc(q.note)+'</span></div>'; }).join('')
+        + '<div style="font-size:10px;color:#8b6f3f;text-align:right;cursor:pointer" data-ptab="quote">查看全部 ›</div></div>';
+
+      if (!p.prof) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>档案说明</h3></div>'
+        + '<div class="n-sum" style="margin-top:0">该人物尚未收录深度小传。当前展示的是公开数据库中的基础信息（州、选区、党派、任职起始）。深度档案优先覆盖领导层、委员会主席与高曝光人物；可在「最新动态」查看其报道。</div></div>';
+
+      if (p.group==='senate' && p.state) {
+        var same = PEOPLE.filter(function(x){return x.group==='senate' && x.state===p.state && x.id!==p.id && !x.elect;});
+        if (same.length) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>同州参议员</h3></div>'
+          + same.map(function(x){ return '<div class="row" data-person="'+x.id+'">'+av(x,'a34')+'<div style="flex:1"><div class="nm">'+esc(x.en)+'<em>'+esc(x.zh||'')+'</em></div><div class="rl">'+esc(x.role)+'</div></div><span class="ptag '+partyCls(x.party)+'">'+x.party+'</span></div>'; }).join('') + '</div>';
+      }
+      h += '<div class="fnote">档案整理自公开资料（国会官方数据、维基百科、主流媒体报道）。人物立场会随时间变化，本页仅呈现可核查的公开记录。</div>';
+    }
+
+    if (state.ptab==='quote') {
+      if (prof.quotes) {
+        h += '<div class="card"><div class="sec" style="padding-top:0"><h3>重要 / 争议性言论</h3></div>'
+          + prof.quotes.map(function(q){ return '<div class="quote"><p>'+esc(q.text)+'</p><span>'+esc(q.date)+' · '+esc(q.note)+'</span></div>'; }).join('') + '</div>';
+      } else {
+        h += '<div class="empty">暂未收录该人物的标志性言论<small>可在「最新动态」中查看其近期公开发言报道</small></div>';
+      }
+      h += '<div class="fnote">引述均转自公开报道，未做语义改写；标注日期为报道日期。</div>';
+    }
+
+    if (state.ptab==='news') {
+      h += '<div class="card" style="padding:13px 15px"><div style="display:flex;justify-content:space-between;align-items:center">'
+        + '<div><div style="font-size:13px;font-weight:600">实时抓取</div>'
+        + '<div style="font-size:9.5px;color:#aab0ba;margin-top:3px">路透 · AP · CNN · BBC · FOX · ABC · 新华社</div></div>'
+        + '<div class="chip" id="refresh" style="font-size:10px;padding:5px 12px">刷新</div></div>'
+        + '<div style="height:1px;background:#eef0f4;margin:10px 0"></div>'
+        + '<div style="font-size:9.5px;color:#aab0ba">最近同步 09:20 · 命中 '+news.length+' 条与该人物相关的报道</div></div>';
+
+      news.forEach(function(n){
+        h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">'
+          + '<span class="badge soft">'+esc(n.source)+'</span><span style="font-size:9.5px;color:#aab0ba">'+esc(n.date)+' '+esc(n.time)+'</span></div>'
+          + '<div class="n-title" style="font-size:13.5px">'+esc(n.title)+'</div>'
+          + '<div class="n-sum" style="font-size:11.5px">'+esc(n.summary)+'</div></div>';
+      });
+      if (!news.length) h += '<div class="empty">近 7 日暂无该人物的直接报道<small>系统按「姓名 + 职务 + 别名」匹配，可能因报道使用昵称而未命中</small></div>';
+      h += '<div class="fnote">抓取说明：后台每 15 分钟轮询 RSS 接口，按人物姓名与职务做实体匹配后写入该页；仅保留摘要，点击来源可跳转原报道。</div>';
+    }
+    h += '</div>';
+
+    $('scroll').innerHTML = h;
+    $('scroll').scrollTop = 0;
+    $('scroll').querySelectorAll('[data-ptab]').forEach(function(el){
+      el.onclick = function(){ state.ptab = el.dataset.ptab; renderDetail(); };
+    });
+    $('scroll').querySelectorAll('[data-person]').forEach(function(el){
+      el.onclick = function(){ openDetail(el.dataset.person); };
+    });
+    if ($('refresh')) $('refresh').onclick = function(){
+      var b=$('refresh'); b.textContent='同步中…';
+      setTimeout(function(){ b.textContent='已是最新'; setTimeout(function(){ b.textContent='刷新'; },1200); },700);
+    };
+  }
+
+  // ---------- 日报 ----------
+  function renderDigest(){
+    var h = '<div class="hero"><div class="kicker">DAILY BRIEF · 每日政坛简报</div><h2 style="font-size:23px">三天之内，谁说了什么</h2>'
+      + '<div class="sub">按人物归并的言论、动向与议程 · 每天 08:00 推送</div></div>';
+    h += '<div class="pad" style="padding-top:14px;">';
+    DIGESTS.forEach(function(d,i){
+      var open = state.openDigest===null ? i===0 : state.openDigest===d.id;
+      h += '<div class="digest"><div style="display:flex;justify-content:space-between;align-items:flex-start;cursor:pointer" data-dg="'+d.id+'">'
+        + '<div><div class="dt">'+esc(d.date)+' · '+esc(d.weekday)+'</div><h4>'+esc(d.title)+'</h4></div>'
+        + '<span style="font-size:9.5px;color:#aab0ba;flex:0 0 auto;padding-top:3px">'+(open?'收起':'展开')+'</span></div>'
+        + '<div class="ld">'+esc(d.lead)+'</div>';
+      if (open) {
+        d.sections.forEach(function(sec){
+          h += '<div class="who">'+esc(sec.who)+'</div>' + sec.items.map(function(it){ return '<div class="bul">'+esc(it)+'</div>'; }).join('');
+        });
+        if (d.watch && d.watch.length) {
+          h += '<div class="hrl">明日关注</div>' + d.watch.map(function(w){ return '<div class="bul">'+esc(w)+'</div>'; }).join('');
+        }
+        h += '<div style="height:1px;background:#eef0f4;margin:11px 0"></div>'
+          + '<div style="font-size:9.5px;color:#aab0ba">来源：'+esc(d.sources.join(' · '))+'</div>';
+      }
+      h += '</div>';
+    });
+    h += '<div class="card"><div class="sec" style="padding-top:0"><h3>推送机制</h3></div>'
+      + '<div class="n-sum" style="margin-top:0">每日 08:00 由服务端任务汇总过去 24 小时的高权重报道，按人物分组生成简报，通过订阅消息推送。单条推送控制在 200 字以内，点击进入本页查看完整版。</div></div>';
+    h += '<div class="fnote">简报由程序汇总生成，编辑复核后发布。</div></div>';
+    $('scroll').innerHTML = h;
+    $('scroll').querySelectorAll('[data-dg]').forEach(function(el){
+      el.onclick = function(){ state.openDigest = (state.openDigest===el.dataset.dg ? '' : el.dataset.dg); renderDigest(); };
+    });
+    $('scroll').scrollTop = 0;
+  }
+
+  // ---------- 数据源 ----------
+  function renderAbout(){
+    var sources = [
+      ['核心','Reuters 路透社','国际通讯社 · 政治/国际','reuters.com'],
+      ['核心','AP 美联社','通讯社 · 事实性快讯','apnews.com'],
+      ['核心','BBC News','英国公共广播 · 美国政治','bbc.com/news'],
+      ['美国','CNN','美国有线电视新闻网','cnn.com'],
+      ['美国','ABC News','美国广播公司','abcnews.go.com'],
+      ['对照','FOX News','福克斯新闻（偏保守）','foxnews.com'],
+      ['财经','Bloomberg','财经 · 政策与市场','bloomberg.com'],
+      ['国会','The Hill','国会山报 · 国会动态','thehill.com'],
+      ['国会','Politico','政治专业媒体','politico.com'],
+      ['中方','新华社 / 央视','中国官方媒体 · 中方视角','news.cn'],
+      ['智库','Brookings 布鲁金斯学会','经济与外交（自由派）','brookings.edu'],
+      ['智库','CSIS 战略与国际研究中心','防务与科技（跨党派）','csis.org'],
+      ['智库','Carnegie 卡内基基金会','军控与国际秩序','carnegieendowment.org'],
+      ['智库','AEI 美国企业研究所','经济与防务（保守派）','aei.org'],
+      ['智库','Heritage 传统基金会','国内政策（保守派）','heritage.org'],
+      ['智库','RAND 兰德公司','军力评估与科技安全','rand.org'],
+      ['智库','CNAS 新美国安全中心','印太战略','cnas.org'],
+      ['智库','CFR 外交关系委员会','贸易与同盟（建制派）','cfr.org'],
+      ['国际','IISS 国际战略研究所','军力平衡数据','iiss.org'],
+      ['国际','ECFR 欧洲对外关系委员会','欧洲视角','ecfr.eu'],
+      ['国际','Foreign Affairs《外交事务》','深度长文','foreignaffairs.com']
+    ];
+    var h = '<div class="hero"><div class="kicker">SOURCES & METHOD</div><h2 style="font-size:23px">数据从哪来</h2>'
+      + '<div class="sub">已收录 '+PEOPLE.length+' 位人物 · '+sources.length+' 个信息源 · 每 15 分钟增量抓取</div></div>';
+    h += '<div class="pad" style="padding-top:14px;">';
+    h += '<div class="card"><div class="sec" style="padding-top:0"><h3>媒体源</h3></div>';
+    sources.forEach(function(s){
+      h += '<div class="kv2"><span style="width:34px">'+s[0]+'</span><b><span style="font-weight:500">'+s[1]+'</span><br><span style="font-size:9.5px;color:#aab0ba">'+s[2]+' · '+s[3]+'</span></b></div>';
+    });
+    h += '<div style="height:1px;background:#eef0f4;margin:11px 0"></div>'
+      + '<div style="font-size:9.5px;color:#aab0ba;line-height:1.75">选源原则：以路透、AP、BBC 等通讯社与国际媒体为事实底座，CNN/ABC 与 FOX 左右对照，Bloomberg 补充财经，新华社/央视用于观察中方视角与涉华议题的表述差异。同一事件尽量保留两家以上来源。</div></div>';
+
+    h += '<div class="card"><div class="sec" style="padding-top:0"><h3>抓取架构</h3></div>'
+      + '<div class="n-sum" style="margin-top:0">小程序不允许直接请求任意域名，因此采用「小程序 → 自建服务 → 媒体源」三段式：</div>'
+      + '<div style="margin-top:10px">'
+      + '<div class="tl"><div class="d"></div><div class="y">① 采集</div><div class="t">Node 服务每 15 分钟轮询 RSS，写入本地库</div></div>'
+      + '<div class="tl"><div class="d"></div><div class="y">② 匹配</div><div class="t">「姓名 + 职务 + 别名」实体匹配，同名者用州与职务消歧</div></div>'
+      + '<div class="tl"><div class="d"></div><div class="y">③ 分发</div><div class="t">小程序拉取 /api/news、/api/person/:id、/api/digest</div></div>'
+      + '<div class="tl" style="padding-bottom:0"><div class="d"></div><div class="y">④ 推送</div><div class="t">每日 08:00 生成简报，订阅消息推送给授权用户</div></div>'
+      + '</div></div>';
+
+    h += '<div class="card"><div class="sec" style="padding-top:0"><h3>收录范围</h3></div>'
+      + '<div class="kv2"><span>白宫</span><b>总统、副总统、办公厅、新闻与通讯团队、15 个内阁部门及主要独立机构</b></div>'
+      + '<div class="kv2"><span>参议院</span><b>100 席全量 + 2026 年当选议员（2027 年 1 月就任）</b></div>'
+      + '<div class="kv2"><span>众议院</span><b>435 席 + 无投票权代表，按选区标注</b></div>'
+      + '<div class="kv2"><span>其他</span><b>州长、最高法院大法官、FBI/CIA/情报系统、政党全国委员会</b></div></div>';
+
+    h += '<div class="card"><div class="sec" style="padding-top:0"><h3>免责声明</h3></div>'
+      + '<div class="n-sum" style="margin-top:0">本应用为政治人物公开信息索引工具，不构成任何政治立场表达。「对华态度」为基于公开投票、提案与发言的事实归纳，可能存在滞后或简化；引述内容均标注来源与日期，原文以来源媒体为准。</div></div>';
+    h += '<div class="fnote" style="text-align:center">Hill Watch · v0.1 内测版<br>数据核对：2026-12-08 · 议员基础数据来自 unitedstates/congress-legislators 公开数据集</div></div>';
+    $('scroll').innerHTML = h;
+    $('scroll').scrollTop = 0;
+  }
+
+  // ---------- 路由 ----------
+  function render(){
+    if (state.detail) {
+      setNav('人物档案'); addBack();
+      $('tabbar').style.display = 'none';
+      renderDetail();
+      return;
+    }
+    $('tabbar').style.display = 'flex';
+    setNav(TITLES[state.tab]);
+    $('tabbar').querySelectorAll('.tb').forEach(function(b){
+      b.classList.toggle('on', b.dataset.tab===state.tab);
+    });
+    if (state.tab==='home') renderHome();
+    else if (state.tab==='people') renderPeople();
+    else if (state.tab==='digest') renderDigest();
+    else renderAbout();
+  }
+
+  function switchTab(t){
+    state.tab = t; state.detail = null; render();
+  }
+  $('tabbar').querySelectorAll('.tb').forEach(function(b){
+    b.onclick = function(){ switchTab(b.dataset.tab); };
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
