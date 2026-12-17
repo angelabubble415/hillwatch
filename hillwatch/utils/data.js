@@ -3,6 +3,10 @@ const { WHITE_HOUSE, CABINET, OTHER } = require('../data/officials')
 const { MILITARY } = require('../data/military')
 const { THINKTANK } = require('../data/thinktank')
 const { PROFILES, ELECTED } = require('../data/profiles')
+const { PRIORITY_EXTRA } = require('../data/priority-extra')
+const { selectPeople } = require('../data/people-scope')
+const fs = require('fs')
+const path = require('path')
 
 // 新闻与日报支持运行时替换（云开发 / 自建 API 拉取后注入）；默认用内置快照兜底
 let NEWS = require('../data/news').NEWS
@@ -67,6 +71,10 @@ function build() {
     list.push(Object.assign({}, p, { group: 'thinktank', last: lastName(p) }))
   })
 
+  PRIORITY_EXTRA.forEach(p => {
+    list.push(Object.assign({}, p, { last: lastName(p), partyName: PARTY_NAME[p.party] || '无党派' }))
+  })
+
   ELECTED.forEach(p => {
     const key = p.key
     list.push(Object.assign({}, p, {
@@ -99,16 +107,38 @@ function build() {
     }))
   })
 
-  // 合并深度档案
+  // 合并旧版人工档案；旧版资料在未重新核验前明确标记为待复核。
   list.forEach(p => {
     if (p.elect) {
       const prof = PROFILES[p.id.replace('elect-', '').replace('-', '|')] || null
       if (prof) applyProf(p, prof)
-      return
+    } else {
+      const key = p.last + '|' + (p.state || '')
+      const prof = PROFILES[key]
+      if (prof) applyProf(p, prof)
     }
-    const key = p.last + '|' + (p.state || '')
-    const prof = PROFILES[key]
-    if (prof) applyProf(p, prof)
+    p.profileStatus = p.prof ? 'legacy-unverified' : 'missing'
+  })
+
+  // 合并带来源的自动核对档案。自动档案优先于旧版未核验内容。
+  let profileCache = { people: {}, updatedAt: '' }
+  try {
+    profileCache = JSON.parse(fs.readFileSync(path.join(__dirname, '../../preview/profile-cache.json'), 'utf8'))
+  } catch (_) {}
+  list.forEach(p => {
+    const live = profileCache.people && profileCache.people[p.id]
+    if (!live || live.status === 'needs-review') return
+    p.prof = Object.assign({}, p.prof || {}, {
+      summaryZh: live.summaryZh || (p.prof && p.prof.summaryZh) || '',
+      officialBioZh: (live.officialBioZh || (p.prof && p.prof.officialBioZh) || '').slice(0, 1800),
+      educationZh: live.educationZh && live.educationZh.length ? live.educationZh : ((p.prof && p.prof.educationZh) || []),
+      statements: live.statements && live.statements.length ? live.statements : ((p.prof && p.prof.statements) || []),
+      sources: live.sources && live.sources.length ? live.sources : ((p.prof && p.prof.sources) || []),
+      sourceStatus: live.status,
+      translationMethod: live.translationMethod || (p.prof && p.prof.translationMethod) || 'machine'
+    })
+    p.profileStatus = live.status === 'source-only' && p.prof.officialBioZh ? 'official-translated' : live.status
+    p.profileUpdatedAt = live.sources && live.sources[0] ? live.sources[0].checkedAt : profileCache.updatedAt
   })
 
   // 搜索字段 & 首字母
@@ -133,7 +163,7 @@ function build() {
     ].filter(Boolean).join(' ').toLowerCase()
   })
 
-  return list
+  return selectPeople(list)
 }
 
 function applyProf(p, prof) {
@@ -226,6 +256,8 @@ function stats() {
     senate: PEOPLE.filter(p => p.group === 'senate').length,
     house: PEOPLE.filter(p => p.group === 'house').length,
     military: PEOPLE.filter(p => p.group === 'military').length,
+    intelligence: PEOPLE.filter(p => p.group === 'intelligence').length,
+    defense: PEOPLE.filter(p => p.group === 'defense').length,
     thinktank: PEOPLE.filter(p => p.group === 'thinktank').length,
     other: PEOPLE.filter(p => p.group === 'other').length
   }

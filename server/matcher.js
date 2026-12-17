@@ -18,18 +18,31 @@ const AMBIGUOUS = new Set([
   'Moody', 'Hagerty', 'Ricketts', 'Risch', 'Rounds', 'Sullivan', 'Tillis', 'Tuberville'
 ])
 
+function cleanName(s) {
+  return (s || '').replace(/\s*\(elect\)/i, '')
+    .replace(/^(Gen\.|Adm\.|Lt\. Gen\.|Maj\. Gen\.|Brig\. Gen\.|Col\.|Capt\.|Dr\.|Hon\.)\s+/i, '')
+    .replace(/\s+(Jr\.|Sr\.|II|III|IV)$/i, '').trim()
+}
 const INDEX = []
 PEOPLE.forEach(p => {
   const aliases = []
   if (p.zh) aliases.push(p.zh)
-  if (p.en) aliases.push(p.en.replace(/\s*\(elect\)/, ''))
-  if (p.full) aliases.push(p.full)
+  if (p.en) aliases.push(cleanName(p.en))
+  if (p.full) aliases.push(cleanName(p.full))
+  if (p.first && p.last) aliases.push(cleanName(p.first + ' ' + p.last))
+  if (p.aliases) p.aliases.forEach(x => aliases.push(cleanName(x)))
   if (p.last) aliases.push(p.last)
-  INDEX.push({ id: p.id, last: p.last, hot: p.hot || 0, aliases: aliases })
+  INDEX.push({ id: p.id, last: p.last, hot: p.hot || 0, aliases: Array.from(new Set(aliases.filter(Boolean))) })
 })
 
 function normalize(s) {
   return (s || '').replace(/\s+/g, ' ').trim()
+}
+function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
+function containsName(text, name) {
+  if (!name) return false
+  if (/[\u4e00-\u9fa5]/.test(name)) return text.indexOf(name) > -1
+  return new RegExp('(^|[^A-Za-z])' + escapeRe(name) + '([^A-Za-z]|$)', 'i').test(text)
 }
 
 function match(text) {
@@ -41,7 +54,7 @@ function match(text) {
     let score = 0
     item.aliases.forEach(a => {
       if (!a || a.length < 3) return
-      if (t.indexOf(a) === -1) return
+      if (!containsName(t, a)) return
       // 全名/中文名高权重
       if (a.indexOf(' ') > -1 || /[\u4e00-\u9fa5]/.test(a)) score = Math.max(score, 3)
       else if (AMBIGUOUS.has(a)) score = Math.max(score, item.hot >= 4 ? 1 : 0)
@@ -54,7 +67,7 @@ function match(text) {
   Object.keys(hits).forEach(id => {
     const p = PEOPLE.filter(x => x.id === id)[0]
     if (!p) return
-    const re = new RegExp('(Sen\\.|Senator|Rep\\.|Representative|Secretary|Gov\\.|Governor)\\s+' + (p.last || ''), 'i')
+    const re = new RegExp('(Sen\\.|Senator|Rep\\.|Representative|Secretary|Gov\\.|Governor|Gen\\.|Adm\\.|General|Admiral|Director)\\s+' + escapeRe(p.last || ''), 'i')
     if (re.test(t)) hits[id] += 2
   })
 

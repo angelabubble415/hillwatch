@@ -209,14 +209,14 @@
   <div class="side">
     <h1>Hill Watch</h1>
     <div class="sub">U.S. POLITICS INDEX</div>
-    <p>美国政坛人物索引：白宫班子、参议院 100 席、众议院 435 席，以及州长、最高法院与执法情报系统。</p>
+    <p>美国政坛人物索引：400 人以内，重点覆盖白宫、国会、国防部、军方、CIA / FBI / NSA 与主要军工企业。</p>
     <div class="kv"><span>人物总数</span><b id="side-total">—</b></div>
     <div class="kv"><span>白宫 / 内阁</span><b id="side-wh">—</b></div>
     <div class="kv"><span>参议员 / 众议员</span><b id="side-cong">—</b></div>
-    <div class="kv"><span>军方 / 智库</span><b id="side-mt">—</b></div>
+    <div class="kv"><span>军情 / 军工</span><b id="side-mt">—</b></div>
     <div class="kv"><span>新闻条目</span><b id="side-news">—</b></div>
-    <div class="kv"><span>数据核对</span><b>2026-12-08</b></div>
-    <div class="hint">这是可点击的交互原型：底部四个 Tab 可切换，人物可按英文名、中文名、州或选区搜索，点开看小传与最新动态。</div>
+    <div class="kv"><span>档案核对</span><b id="side-profile-date">—</b></div>
+    <div class="hint">新闻每日更新；人物档案约每 3 天核对一次。所有自动档案均显示来源与核对时间。</div>
   </div>
 
   <div class="phone">
@@ -275,8 +275,10 @@
   document.getElementById('side-total').textContent = PEOPLE.length;
   document.getElementById('side-wh').textContent = PEOPLE.filter(function(p){return p.group==='whitehouse';}).length;
   document.getElementById('side-cong').textContent = PEOPLE.filter(function(p){return p.group==='senate';}).length + ' / ' + PEOPLE.filter(function(p){return p.group==='house';}).length;
-  document.getElementById('side-mt').textContent = PEOPLE.filter(function(p){return p.group==='military';}).length + ' / ' + PEOPLE.filter(function(p){return p.group==='thinktank';}).length;
+  document.getElementById('side-mt').textContent = PEOPLE.filter(function(p){return ['military','intelligence','defense'].indexOf(p.group)>-1;}).length;
   document.getElementById('side-news').textContent = NEWS.length;
+  var profileDates = PEOPLE.map(function(p){return p.profileUpdatedAt||'';}).filter(Boolean).sort();
+  document.getElementById('side-profile-date').textContent = profileDates.length ? profileDates[profileDates.length-1].slice(0,10) : '待核对';
 
   var TITLES = { home:'Hill Watch · 要闻', people:'人物索引', digest:'每日简报', about:'数据源与说明', detail:'人物档案' };
 
@@ -297,16 +299,26 @@
     var lead = list[0], rest = list.slice(1);
     var hot = PEOPLE.filter(function(p){return p.hot>=4;}).sort(function(a,b){return b.hot-a.hot;}).slice(0,14);
     var catName = {china:'涉华',election:'选举',congress:'国会',whitehouse:'白宫',economy:'经济',judiciary:'司法',tech:'科技',military:'军事'};
+    var todayText = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'long',day:'numeric',weekday:'long'}).format(new Date());
+    function seatInfo(group, elect){
+      var arr = PEOPLE.filter(function(p){return p.group===group && !!p.elect===elect;});
+      var c = {R:0,D:0,I:0};
+      arr.forEach(function(p){ if(c[p.party]!==undefined) c[p.party]++; });
+      var names = {R:'共和党',D:'民主党',I:'独立'};
+      var text = Object.keys(c).filter(function(k){return c[k]>0;}).map(function(k){return names[k]+' '+c[k];}).join(' / ');
+      return {text:text || '暂无数据', total:arr.length};
+    }
+    var senateSeats = seatInfo('senate', false), houseSeats = seatInfo('house', false);
 
     var h = '';
     h += '<div class="hero">'
-      + '<div class="kicker">NEWS BULLETIN · 2026年11月19日 星期四</div>'
+      + '<div class="kicker">NEWS BULLETIN · '+esc(todayText)+'</div>'
       + '<h2>美国政坛日历</h2>'
-      + '<div class="sub">第 119 届国会 · 更新于 09:20</div>'
+      + '<div class="sub">第 119 届国会 · 名册核对 '+esc(D.rosterDate || '2026-11-19')+' · 新闻自动更新</div>'
       + '<div class="power">'
       + '<div><span>白宫</span><b>特朗普政府</b><i>共和党</i></div>'
-      + '<div><span>参议院</span><b>民主党 54</b><i>2027.1 就任</i></div>'
-      + '<div><span>众议院</span><b>民主党 237</b><i>2027.1 就任</i></div>'
+      + '<div><span>参议院</span><b>'+esc(senateSeats.text)+'</b><i>在册 '+senateSeats.total+' 人</i></div>'
+      + '<div><span>众议院</span><b>'+esc(houseSeats.text)+'</b><i>在册 '+houseSeats.total+' 人</i></div>'
       + '</div></div>';
 
     h += '<div class="chips" style="padding-top:14px;">' + cats.map(function(c){
@@ -380,10 +392,12 @@
   }
 
   function renderPeople(){
-    var groups = [['whitehouse','白宫班子'],['senate','参议院'],['house','众议院'],['military','军方'],['thinktank','智库'],['other','其他']];
+    var groups = [['whitehouse','白宫班子'],['senate','参议院'],['house','众议院'],['military','军方'],['intelligence','情报执法'],['defense','军工'],['thinktank','智库'],['other','其他']];
     var SUBS = {
       other:['全部','州长','最高法院','执法与情报','政党机构'],
       military:['全部','参谋长联席会议','战区司令部','军种首长'],
+      intelligence:['全部','中央情报局','国家安全局','国家情报总监办公室','执法与情报'],
+      defense:['全部','航空与导弹','航电与动力','航空与战略威慑','自主系统与人工智能','数据与情报分析'],
       thinktank:['全部','机构负责人','中国研究','军事与安全','国际智库']
     };
     var subs = SUBS[state.group] || [];
@@ -399,12 +413,12 @@
     h += '<div class="tabs2">' + groups.map(function(g){
       return '<div class="chip '+(state.group===g[0]?'on':'')+'" data-group="'+g[0]+'">'+g[1]+'</div>';
     }).join('') + '</div>';
-    if (state.group==='other' || state.group==='military' || state.group==='thinktank') {
+    if (state.group==='other' || state.group==='military' || state.group==='intelligence' || state.group==='defense' || state.group==='thinktank') {
       h += '<div class="tabs2" style="padding-top:0;">' + subs.map(function(s){
         return '<div class="chip '+(state.sub===s?'on':'')+'" data-sub="'+s+'" style="font-size:10.5px;padding:5px 11px;">'+s+'</div>';
       }).join('') + '</div>';
     }
-    var hint = {whitehouse:'总统、副总统、内阁与白宫幕僚', senate:'100 席 · 每州 2 人 · 含 2026 当选议员', house:'435 席 · 按选区 · 姓氏字母排序', military:'参联会 · 战区司令部 · 军种首长', thinktank:'布鲁金斯 · CSIS · CFR · 卡内基 · RAND 等', other:'州长 · 最高法院 · 执法情报 · 政党机构'}[state.group];
+    var hint = {whitehouse:'总统、副总统、内阁与白宫幕僚', senate:'全部参议员 · 每州 2 人 · 含当选议员', house:'众议院领导层、重要委员会与关键人物', military:'参联会 · 战区司令部 · 军种首长', intelligence:'CIA · FBI · NSA · ODNI 等核心首脑', defense:'主要国防承包商负责人', thinktank:'布鲁金斯 · CSIS · CFR · 卡内基 · RAND 等', other:'州长 · 最高法院 · 政党机构'}[state.group];
     h += '<div class="meta"><span>'+hint+'</span>';
     if (state.group==='senate'||state.group==='house') {
       var states = [];
@@ -480,6 +494,8 @@
     if (!p) { state.detail=null; return renderHome(); }
     var news = personNews(p);
     var prof = p.prof || {};
+    var profileLabel = p.profileStatus==='official-translated' ? '官方资料 · 已核对' : (p.profileStatus==='source-only' ? '官方来源 · 中文待翻译' : (p.profileStatus==='legacy-unverified' ? '旧版整理 · 待复核' : '暂无可核实档案'));
+    var profileDate = p.profileUpdatedAt ? p.profileUpdatedAt.slice(0,10) : '';
     var birth = p.birth ? parseInt(p.birth,10) : 0;
     var since = p.since ? parseInt(p.since.slice(0,4),10) : 0;
     var stateLabel = '代表';
@@ -508,7 +524,10 @@
 
     h += '<div class="pad">';
     if (state.ptab==='bio') {
-      if (p.sum) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>一句话</h3></div><div style="font-size:12.8px;line-height:1.72;color:#2a2d34">'+esc(p.sum)+'</div></div>';
+      h += '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="badge soft">'+esc(profileLabel)+'</span><span style="font-size:9.5px;color:#aab0ba">'+esc(profileDate||'尚未核对')+'</span></div></div>';
+      if (prof.summaryZh || (p.profileStatus==='legacy-unverified' && p.sum)) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>一句话</h3></div><div style="font-size:12.8px;line-height:1.72;color:#2a2d34">'+esc(prof.summaryZh||p.sum)+'</div></div>';
+      if (p.profileStatus==='source-only') h += '<div class="card"><div class="n-sum" style="margin-top:0">已找到官方来源，但中文翻译暂时不可用。可点击下方来源查看原文；旧版整理继续标记为待复核。</div></div>';
+      if (prof.officialBioZh && prof.officialBioZh !== prof.summaryZh) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>官方简介（中文整理）</h3></div><div class="n-sum" style="margin-top:0">'+esc(prof.officialBioZh)+'</div></div>';
 
       h += '<div class="card"><div class="sec" style="padding-top:0"><h3>基本资料</h3></div>'
         + '<div class="kv2"><span>职务</span><b>'+esc(p.role)+'</b></div>'
@@ -520,57 +539,70 @@
         + (p.leader?'<div class="kv2"><span>党团职务</span><b>'+esc(p.leader)+'</b></div>':'')
         + '</div>';
 
-      if (prof.edu) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>教育背景</h3></div>'
+      if (prof.educationZh && prof.educationZh.length) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>教育背景</h3></div>'
+        + prof.educationZh.map(function(e){ return '<div class="bul">'+esc(e)+'</div>'; }).join('') + '</div>';
+      else if (prof.edu && p.profileStatus==='legacy-unverified') h += '<div class="card"><div class="sec" style="padding-top:0"><h3>教育背景（待复核）</h3></div>'
         + prof.edu.map(function(e){ return '<div class="bul">'+esc(e)+'</div>'; }).join('') + '</div>';
 
-      if (prof.career) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>任职履历</h3></div>'
+      if (prof.career) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>任职履历'+(p.profileStatus==='legacy-unverified'||p.profileStatus==='source-only'?'（旧版待复核）':'')+'</h3></div>'
         + prof.career.map(function(c){ return '<div class="tl"><div class="d"></div><div class="y">'+esc(c[0])+'</div><div class="t">'+esc(c[1])+'</div></div>'; }).join('') + '</div>';
 
-      if (prof.china) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>对华态度</h3></div>'
+      if (prof.china) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>对华态度（旧版归纳，待复核）</h3></div>'
         + '<div class="china"><div class="lv">'+esc(prof.china.level)+'</div><p>'+esc(prof.china.text)+'</p></div>'
         + '<div style="font-size:9.5px;color:#aab0ba;margin-top:9px">※ 依据其公开投票、提案与发言整理，仅作事实归纳。</div></div>';
 
-      if (prof.quotes) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>代表性言论</h3></div>'
+      if (prof.quotes) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>代表性言论（旧版整理，待复核）</h3></div>'
         + prof.quotes.map(function(q){ return '<div class="quote"><p>'+esc(q.text)+'</p><span>'+esc(q.date)+' · '+esc(q.note)+'</span></div>'; }).join('')
         + '<div style="font-size:10px;color:#8b6f3f;text-align:right;cursor:pointer" data-ptab="quote">查看全部 ›</div></div>';
 
-      if (!p.prof) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>档案说明</h3></div>'
-        + '<div class="n-sum" style="margin-top:0">该人物尚未收录深度小传。当前展示的是公开数据库中的基础信息（州、选区、党派、任职起始）。深度档案优先覆盖领导层、委员会主席与高曝光人物；可在「最新动态」查看其报道。</div></div>';
+      if (prof.sources && prof.sources.length) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>档案来源</h3></div>'
+        + prof.sources.map(function(s){ return '<div class="kv2"><span>'+esc(s.type==='official'?'官方资料':'可靠补充')+'</span><b><a href="'+esc(s.url)+'" target="_blank" rel="noopener" style="color:#8b6f3f">'+esc(s.publisher)+' ›</a></b></div>'; }).join('')
+        + '<div style="font-size:9.5px;color:#aab0ba;margin-top:8px">核对时间：'+esc(profileDate||'—')+'。机器翻译仅用于中文展示，事实以原文为准。</div></div>';
+      if (!p.prof || p.profileStatus==='missing') h += '<div class="card"><div class="sec" style="padding-top:0"><h3>档案说明</h3></div>'
+        + '<div class="n-sum" style="margin-top:0">暂无可核实的小传。系统会继续核对官方简介；在补齐前，只展示基础身份与带来源的相关报道，不使用八卦或匿名传闻补全。</div></div>';
+      if (p.profileStatus==='legacy-unverified') h += '<div class="card"><div class="n-sum" style="margin-top:0">此人物的旧版整理尚未完成来源复核，相关履历与言论可能滞后。自动核对完成后将替换为带来源版本。</div></div>';
 
       if (p.group==='senate' && p.state) {
         var same = PEOPLE.filter(function(x){return x.group==='senate' && x.state===p.state && x.id!==p.id && !x.elect;});
         if (same.length) h += '<div class="card"><div class="sec" style="padding-top:0"><h3>同州参议员</h3></div>'
           + same.map(function(x){ return '<div class="row" data-person="'+x.id+'">'+av(x,'a34')+'<div style="flex:1"><div class="nm">'+esc(x.en)+'<em>'+esc(x.zh||'')+'</em></div><div class="rl">'+esc(x.role)+'</div></div><span class="ptag '+partyCls(x.party)+'">'+x.party+'</span></div>'; }).join('') + '</div>';
       }
-      h += '<div class="fnote">档案整理自公开资料（国会官方数据、维基百科、主流媒体报道）。人物立场会随时间变化，本页仅呈现可核查的公开记录。</div>';
+      h += '<div class="fnote">档案优先来自政府、国会与机构官网；可靠媒体仅作补充。人物立场会随时间变化，本页仅呈现可追溯的公开记录。</div>';
     }
 
     if (state.ptab==='quote') {
       if (prof.quotes) {
-        h += '<div class="card"><div class="sec" style="padding-top:0"><h3>重要 / 争议性言论</h3></div>'
-          + prof.quotes.map(function(q){ return '<div class="quote"><p>'+esc(q.text)+'</p><span>'+esc(q.date)+' · '+esc(q.note)+'</span></div>'; }).join('') + '</div>';
-      } else {
-        h += '<div class="empty">暂未收录该人物的标志性言论<small>可在「最新动态」中查看其近期公开发言报道</small></div>';
+        h += '<div class="card"><div class="sec" style="padding-top:0"><h3>重要 / 争议性言论（旧版整理，待复核）</h3></div>'
+          + prof.quotes.map(function(q){ return '<div class="quote"><p>'+esc(q.text)+'</p><span>'+esc(q.date)+' · '+esc(q.note)+'</span>'+(q.url?' <a href="'+esc(q.url)+'" target="_blank" rel="noopener" style="color:#8b6f3f">原文 ›</a>':'')+'</div>'; }).join('') + '</div>';
       }
-      h += '<div class="fnote">引述均转自公开报道，未做语义改写；标注日期为报道日期。</div>';
+      if (prof.statements && prof.statements.length) {
+        h += '<div class="card"><div class="sec" style="padding-top:0"><h3>公开发言与声明索引</h3></div>'
+          + '<div class="n-sum" style="margin-top:0;margin-bottom:10px">以下为官方记录或可靠媒体的声明与检索入口，点击查看原文；检索入口和标题均不视为逐字引语。</div>'
+          + prof.statements.map(function(s){ return '<div class="kv2"><span>'+esc(s.date?s.date.slice(5,16):'公开发言')+'</span><b><a href="'+esc(s.url)+'" target="_blank" rel="noopener" style="color:#8b6f3f">'+esc(s.titleZh||s.title||'查看原文')+' ›</a></b><small style="color:#aab0ba">'+esc(s.publisher||'')+'</small></div>'; }).join('') + '</div>';
+      }
+      if (!prof.quotes && !(prof.statements && prof.statements.length)) {
+        h += '<div class="empty">暂未找到可核实的公开发言记录<small>系统只收录官方记录与可靠媒体报道，不用八卦或匿名传闻补全</small></div>';
+      }
+      h += '<div class="fnote">旧版引述会明确标注待复核；新增索引仅展示声明标题、日期与来源链接，事实以原文为准。</div>';
     }
 
     if (state.ptab==='news') {
       h += '<div class="card" style="padding:13px 15px"><div style="display:flex;justify-content:space-between;align-items:center">'
-        + '<div><div style="font-size:13px;font-weight:600">实时抓取</div>'
-        + '<div style="font-size:9.5px;color:#aab0ba;margin-top:3px">路透 · AP · CNN · BBC · FOX · ABC · 新华社</div></div>'
+        + '<div><div style="font-size:13px;font-weight:600">广泛检索</div>'
+        + '<div style="font-size:9.5px;color:#aab0ba;margin-top:3px">官方发布 · 国会记录 · 主流媒体 · 防务专业媒体</div></div>'
         + '<div class="chip" id="refresh" style="font-size:10px;padding:5px 12px">刷新</div></div>'
         + '<div style="height:1px;background:#eef0f4;margin:10px 0"></div>'
-        + '<div style="font-size:9.5px;color:#aab0ba">最近同步 09:20 · 命中 '+news.length+' 条与该人物相关的报道</div></div>';
+        + '<div style="font-size:9.5px;color:#aab0ba">最近同步 '+esc(D.updatedAt?D.updatedAt.slice(5,16).replace('T',' '):'—')+' · 命中 '+news.length+' 条与该人物相关的报道</div></div>';
 
       news.forEach(function(n){
         h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">'
           + '<span class="badge soft">'+esc(n.source)+'</span><span style="font-size:9.5px;color:#aab0ba">'+esc(n.date)+' '+esc(n.time)+'</span></div>'
-          + '<div class="n-title" style="font-size:13.5px">'+esc(n.title)+'</div>'
-          + '<div class="n-sum" style="font-size:11.5px">'+esc(n.summary)+'</div></div>';
+          + '<div class="n-title" style="font-size:13.5px">'+(n.url?'<a href="'+esc(n.url)+'" target="_blank" rel="noopener" style="color:inherit">'+esc(n.title)+'</a>':esc(n.title))+'</div>'
+          + '<div class="n-sum" style="font-size:11.5px">'+esc(n.summary)+'</div>'
+          + '<div style="font-size:9px;color:#aab0ba;margin-top:6px">'+esc(n.sourceType==='official'?'官方发布':'媒体报道')+' · 点击标题查看原文</div></div>';
       });
-      if (!news.length) h += '<div class="empty">近 7 日暂无该人物的直接报道<small>系统按「姓名 + 职务 + 别名」匹配，可能因报道使用昵称而未命中</small></div>';
-      h += '<div class="fnote">抓取说明：后台每 15 分钟轮询 RSS 接口，按人物姓名与职务做实体匹配后写入该页；仅保留摘要，点击来源可跳转原报道。</div>';
+      if (!news.length) h += '<div class="empty">近 30–45 日暂无该人物的直接报道<small>系统按「姓名 + 职务 + 别名」匹配，可能因报道使用昵称而未命中</small></div>';
+      h += '<div class="fnote">抓取说明：新闻每日分批更新，检索官方发布、国会记录、主流媒体与防务专业媒体；按人物姓名、别名与职务匹配。点击标题可跳转原文。</div>';
     }
     h += '</div>';
 
@@ -612,8 +644,8 @@
       h += '</div>';
     });
     h += '<div class="card"><div class="sec" style="padding-top:0"><h3>推送机制</h3></div>'
-      + '<div class="n-sum" style="margin-top:0">每日 08:00 由服务端任务汇总过去 24 小时的高权重报道，按人物分组生成简报，通过订阅消息推送。单条推送控制在 200 字以内，点击进入本页查看完整版。</div></div>';
-    h += '<div class="fnote">简报由程序汇总生成，编辑复核后发布。</div></div>';
+      + '<div class="n-sum" style="margin-top:0">每天自动汇总已核实的报道，按主题和人物分组生成中文简报。简报保留来源名称，点击人物或新闻可继续查看详情与原文。</div></div>';
+    h += '<div class="fnote">简报由程序汇总生成，属于机器翻译与自动分类，重要事实请核对原文。</div></div>';
     $('scroll').innerHTML = h;
     $('scroll').querySelectorAll('[data-dg]').forEach(function(el){
       el.onclick = function(){ state.openDigest = (state.openDigest===el.dataset.dg ? '' : el.dataset.dg); renderDigest(); };
@@ -644,10 +676,13 @@
       ['智库','CFR 外交关系委员会','贸易与同盟（建制派）','cfr.org'],
       ['国际','IISS 国际战略研究所','军力平衡数据','iiss.org'],
       ['国际','ECFR 欧洲对外关系委员会','欧洲视角','ecfr.eu'],
-      ['国际','Foreign Affairs《外交事务》','深度长文','foreignaffairs.com']
+      ['国际','Foreign Affairs《外交事务》','深度长文','foreignaffairs.com'],
+      ['官方','White House / DoD / Congress','白宫、国防部、国会记录与官方发布','whitehouse.gov'],
+      ['军情','CIA / FBI / NSA / ODNI','机构官网简介与公开新闻','cia.gov'],
+      ['防务','Defense News / Defense One','防务专业报道与军工动态','defensenews.com']
     ];
     var h = '<div class="hero"><div class="kicker">SOURCES & METHOD</div><h2 style="font-size:23px">数据从哪来</h2>'
-      + '<div class="sub">已收录 '+PEOPLE.length+' 位人物 · '+sources.length+' 个信息源 · 每 15 分钟增量抓取</div></div>';
+      + '<div class="sub">已收录 '+PEOPLE.length+' 位人物 · 新闻每日三次 · 档案约每 3 天核对</div></div>';
     h += '<div class="pad" style="padding-top:14px;">';
     h += '<div class="card"><div class="sec" style="padding-top:0"><h3>媒体源</h3></div>';
     sources.forEach(function(s){
@@ -656,24 +691,26 @@
     h += '<div style="height:1px;background:#eef0f4;margin:11px 0"></div>'
       + '<div style="font-size:9.5px;color:#aab0ba;line-height:1.75">选源原则：以路透、AP、BBC 等通讯社与国际媒体为事实底座，CNN/ABC 与 FOX 左右对照，Bloomberg 补充财经，新华社/央视用于观察中方视角与涉华议题的表述差异。同一事件尽量保留两家以上来源。</div></div>';
 
-    h += '<div class="card"><div class="sec" style="padding-top:0"><h3>抓取架构</h3></div>'
-      + '<div class="n-sum" style="margin-top:0">小程序不允许直接请求任意域名，因此采用「小程序 → 自建服务 → 媒体源」三段式：</div>'
+    h += '<div class="card"><div class="sec" style="padding-top:0"><h3>抓取与核对架构</h3></div>'
       + '<div style="margin-top:10px">'
-      + '<div class="tl"><div class="d"></div><div class="y">① 采集</div><div class="t">Node 服务每 15 分钟轮询 RSS，写入本地库</div></div>'
-      + '<div class="tl"><div class="d"></div><div class="y">② 匹配</div><div class="t">「姓名 + 职务 + 别名」实体匹配，同名者用州与职务消歧</div></div>'
-      + '<div class="tl"><div class="d"></div><div class="y">③ 分发</div><div class="t">小程序拉取 /api/news、/api/person/:id、/api/digest</div></div>'
-      + '<div class="tl" style="padding-bottom:0"><div class="d"></div><div class="y">④ 推送</div><div class="t">每日 08:00 生成简报，订阅消息推送给授权用户</div></div>'
+      + '<div class="tl"><div class="d"></div><div class="y">① 新闻采集</div><div class="t">每天北京时间 08:00 / 13:00 / 18:00 更新官方发布、国会记录、主流媒体与防务专业媒体</div></div>'
+      + '<div class="tl"><div class="d"></div><div class="y">② 广泛检索</div><div class="t">通过 GDELT 扩大可靠媒体范围，只保留白名单域名；接口限流时自动跳过</div></div>'
+      + '<div class="tl"><div class="d"></div><div class="y">③ 人物匹配</div><div class="t">「姓名 + 别名 + 职务」实体匹配，同名者用州与职务消歧</div></div>'
+      + '<div class="tl"><div class="d"></div><div class="y">④ 档案核对</div><div class="t">约每 3 天核对官方简介，保留来源链接、核对时间与机器翻译标记</div></div>'
+      + '<div class="tl" style="padding-bottom:0"><div class="d"></div><div class="y">⑤ 缺资料处理</div><div class="t">不使用八卦补全；没有可核实内容时明确显示「暂无可核实资料」</div></div>'
       + '</div></div>';
 
     h += '<div class="card"><div class="sec" style="padding-top:0"><h3>收录范围</h3></div>'
       + '<div class="kv2"><span>白宫</span><b>总统、副总统、办公厅、新闻与通讯团队、15 个内阁部门及主要独立机构</b></div>'
-      + '<div class="kv2"><span>参议院</span><b>100 席全量 + 2026 年当选议员（2027 年 1 月就任）</b></div>'
-      + '<div class="kv2"><span>众议院</span><b>435 席 + 无投票权代表，按选区标注</b></div>'
-      + '<div class="kv2"><span>其他</span><b>州长、最高法院大法官、FBI/CIA/情报系统、政党全国委员会</b></div></div>';
+      + '<div class="kv2"><span>参议院</span><b>全部现任参议员，含任期交接信息</b></div>'
+      + '<div class="kv2"><span>众议院</span><b>领导层、重要委员会主席/排名成员、关键选区与高曝光人物</b></div>'
+      + '<div class="kv2"><span>军情</span><b>国防部、参谋长联席会议、战区司令部、军种首长、CIA / FBI / NSA / ODNI</b></div>'
+      + '<div class="kv2"><span>军工</span><b>洛克希德·马丁、RTX、诺斯罗普·格鲁曼、波音、通用动力等主要负责人</b></div>'
+      + '<div class="kv2"><span>其他</span><b>最高法院、重点州长与主要智库，按 400 人编制动态调整</b></div></div>';
 
     h += '<div class="card"><div class="sec" style="padding-top:0"><h3>免责声明</h3></div>'
       + '<div class="n-sum" style="margin-top:0">本应用为政治人物公开信息索引工具，不构成任何政治立场表达。「对华态度」为基于公开投票、提案与发言的事实归纳，可能存在滞后或简化；引述内容均标注来源与日期，原文以来源媒体为准。</div></div>';
-    h += '<div class="fnote" style="text-align:center">Hill Watch · v0.1 内测版<br>数据核对：2026-12-08 · 议员基础数据来自 unitedstates/congress-legislators 公开数据集</div></div>';
+    h += '<div class="fnote" style="text-align:center">Hill Watch · v0.2 内部试用版<br>新闻同步：'+esc(D.updatedAt?D.updatedAt.slice(0,10):'—')+' · 档案核对：'+esc(D.profileUpdatedAt?D.profileUpdatedAt.slice(0,10):'待核对')+'<br>议员基础数据来自 unitedstates/congress-legislators；传记来自美国国会 Bioguide 与机构官网</div></div>';
     $('scroll').innerHTML = h;
     $('scroll').scrollTop = 0;
   }

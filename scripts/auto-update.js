@@ -8,8 +8,9 @@ const path = require('path')
 const Parser = require('rss-parser')
 const ROOT = path.resolve(__dirname, '..')
 const FEEDS = require(path.join(ROOT, 'server/feeds'))
-const { match, classify, tone, PEOPLE } = require(path.join(ROOT, 'server/matcher'))
 const PREVIEW = path.join(ROOT, 'preview')
+let match, classify, tone, PEOPLE
+let rosterDate = '2026-11-19'
 const parser = new Parser({ timeout: 8000 })
 const TRANSLATION_CACHE = path.join(PREVIEW, 'last-update.json')
 let translationCacheState = {}
@@ -146,7 +147,7 @@ async function pullFeed(f) {
         id: hash(f.id + title), date: fmtDate(dt), time: fmtTime(dt),
         cat: classify(text, f.id), tone: tone(text), title: title,
         summary: summary || title, originalTitle: title, originalSummary: summary || title,
-        source: f.name, url: it.link || '', lean: f.lean,
+        source: f.name, url: it.link || '', lean: f.lean, sourceType: f.type || 'media',
         people: match(text), heat: Math.min(5, 1 + Math.round(f.weight / 3))
       }
     })
@@ -190,7 +191,7 @@ function rebuildSite(items, digests) {
   const icon = 'data:image/png;base64,' + fs.readFileSync(path.join(PREVIEW, 'icon-180.png')).toString('base64')
   const keep = ['id', 'en', 'zh', 'last', 'initial', 'group', 'sub', 'party', 'partyName',
     'state', 'stateZh', 'district', 'since', 'birth', 'hot', 'leader', 'elect',
-    'tags', 'sum', 'prof', 'display', 'role']
+    'tags', 'sum', 'prof', 'display', 'role', 'profileStatus', 'profileUpdatedAt', 'sourceUrl']
   const people = PEOPLE.map(p => {
     const o = {}
     keep.forEach(k => { if (p[k] !== undefined && p[k] !== '' && p[k] !== null) o[k] = p[k] })
@@ -200,31 +201,55 @@ function rebuildSite(items, digests) {
   const news = items.slice(0, 120).map(n => ({
     id: n.id, date: n.date, time: n.time, cat: n.cat, title: n.title,
     summary: n.summary, source: SOURCE_ZH[n.source] || n.source,
-    originalTitle: n.originalTitle || '', originalSummary: n.originalSummary || '', people: n.people
+    originalTitle: n.originalTitle || '', originalSummary: n.originalSummary || '', people: n.people,
+    url: n.url || '', sourceType: n.sourceType || (n.lean === 'official' || n.lean === 'administration' ? 'official' : 'media')
   }))
   const seed = require(path.join(ROOT, 'hillwatch/data/news')).NEWS
   const seedDig = require(path.join(ROOT, 'hillwatch/data/digest')).DIGESTS
+  let profileUpdatedAt = ''
+  try { profileUpdatedAt = JSON.parse(fs.readFileSync(path.join(PREVIEW, 'profile-cache.json'), 'utf8')).updatedAt || '' } catch (_) {}
   const payload = {
     people,
+    rosterDate,
     news: news.length ? news : seed,
     digests: digests.length ? digests : seedDig,
-    photos
+    photos,
+    updatedAt: new Date().toISOString(),
+    profileUpdatedAt
   }
   const today = fmtDate(Date.now())
   const html = tpl.replace('__DATA__', JSON.stringify(payload)).replace(/__ICON180__/g, icon)
-    .replace(/数据核对：\d{4}-\d{2}-\d{2}/, '数据核对：' + today)
+    .replace(/数据核对：\d{4}-\d{2}-\d{2}/g, '数据核对：' + today)
   fs.writeFileSync(path.join(PREVIEW, 'index.html'), html)
   fs.writeFileSync(path.join(PREVIEW, 'last-update.json'), JSON.stringify({
     updatedAt: new Date().toISOString(), newsCount: payload.news.length,
     digestCount: payload.digests.length, fetchedCount: news.length,
-    translationCache: translationCacheState
+    profileUpdatedAt, translationCache: translationCacheState
   }, null, 2))
   console.log('[site] rebuilt', Math.round(html.length / 1024) + 'KB', news.length + ' news', payload.digests.length + ' digests')
+}
+
+function loadRecentChineseNews() {
+  try {
+    const html = fs.readFileSync(path.join(PREVIEW, 'index.html'), 'utf8')
+    const m = html.match(/window\.DATA = ([\s\S]*?);<\/script>/)
+    if (!m) return []
+    const old = JSON.parse(m[1])
+    const cutoff = Date.now() - 45 * 86400000
+    return (old.news || []).filter(n => new Date((n.date || '') + 'T12:00:00Z').getTime() >= cutoff)
+  } catch (_) { return [] }
 }
 
 async function main() {
   const started = Date.now()
   console.log('[auto-update] start', new Date().toISOString())
+  const freshRosterDate = await require('./fetch-members')()
+  if (freshRosterDate) rosterDate = freshRosterDate
+  const matcher = require(path.join(ROOT, 'server/matcher'))
+  match = matcher.match
+  classify = matcher.classify
+  tone = matcher.tone
+  PEOPLE = matcher.PEOPLE
   const batches = []
   // 每批 6 个源，单源 8 秒硬超时；三批最多约 24 秒。
   for (let i = 0; i < FEEDS.length; i += 6) {
@@ -237,10 +262,28 @@ async function main() {
     seen.add(n.id)
     return true
   }).sort((a, b) => (b.date + b.time).localeCompare(a.date + b.time))
-  console.log('[auto-update] fetched', items.length, 'items in', Math.round((Date.now() - started) / 1000) + 's')
-  const chineseItems = await translateItems(items)
+  console.log('[auto-update] fetched', items.length, 'RSS items in', Math.round((Date.now() - started) / 1000) + 's')
+  // GDELT 扩大可靠媒体范围；接口限流或失败时自动跳过，不影响主更新。
+  if (!process.env.SKIP_GDELT) {
+    try {
+      const broad = await require('./gdelt-news').fetchBroadNews(PEOPLE)
+      items.push(...broad)
+    } catch (e) { console.warn('[gdelt] skipped', e.message.slice(0, 80)) }
+  }
+  const unique = []
+  const allSeen = new Set()
+  items.forEach(n => { if (!allSeen.has(n.id)) { allSeen.add(n.id); unique.push(n) } })
+  const chineseItems = process.env.SKIP_TRANSLATION ? [] : await translateItems(unique)
+  // 合并过去 45 天的已翻译新闻，避免低曝光人物因当天没有报道而显示空白。
+  const merged = []
+  const mergedSeen = new Set()
+  chineseItems.concat(loadRecentChineseNews()).forEach(n => {
+    const key = n.url || n.id
+    if (key && !mergedSeen.has(key)) { mergedSeen.add(key); merged.push(n) }
+  })
+  merged.sort((a, b) => ((b.date || '') + (b.time || '')).localeCompare((a.date || '') + (a.time || '')))
   // 即使所有新闻源或翻译服务都失败，也发布已有中文快照，避免中英文混排。
-  rebuildSite(chineseItems, buildDigests(chineseItems))
+  rebuildSite(merged, buildDigests(chineseItems))
   console.log('[auto-update] done')
 }
 

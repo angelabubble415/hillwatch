@@ -1,4 +1,4 @@
-# Hill Watch · 上传与每天自动更新 3 次
+# Hill Watch · 网页版上传与自动更新
 
 HillWatch 使用 GitHub Actions 在境外服务器抓取新闻，重新生成网页，并通过 GitHub Pages 发布。设置完成后，每天北京时间 8:00、13:00、18:00 自动运行。
 
@@ -13,9 +13,9 @@ HillWatch 使用 GitHub Actions 在境外服务器抓取新闻，重新生成网
 
 ## 二、上传文件
 
-1. 下载并解压 `hillwatch-github-compact.zip`。
+1. 下载并解压 `hillwatch-github-v2.zip`。
 2. 在新建的仓库页面点击 uploading an existing file。
-3. 打开解压后的文件夹，全选里面的内容并拖到上传区域。必须包含隐藏的 `.github` 文件夹。本精简包只有 20 个文件，可一次上传。
+3. 把解压得到的整个文件夹拖到上传区域。必须包含隐藏的 `.github` 文件夹。
 4. 等待文件列出，确认能看到 `.github`、`preview`、`scripts`、`package.json`。
 5. 点击 Commit changes。
 
@@ -52,6 +52,9 @@ https://你的用户名.github.io/hillwatch/
 | 08:00 | 抓取新闻并更新网页 |
 | 13:00 | 抓取新闻并更新网页 |
 | 18:00 | 抓取新闻并更新网页 |
+| 每 3 天 09:17 左右 | 核对人物档案，完成后自动通知网页重建 |
+
+人物档案核对会访问国会传记镜像、白宫、国防部、CIA、FBI、NSA 等官方简介。个别网站屏蔽自动访问时会保留上一版，不会清空档案。
 
 GitHub 的定时任务偶尔可能延迟数分钟。只有仓库连续 60 天没有活动时，定时任务才可能被自动暂停；手动运行一次即可恢复。
 
